@@ -1,6 +1,6 @@
 {
   "name": "react-secure-storage",
-  "version": "2.0.0",
+  "version": "2.0.0-beta.1",
   "description": "Encrypted localStorage for React and any browser app: Web Crypto, async and sync APIs, React hook, SSR-safe",
   "author": "Sushin Pv",
   "main": "dist/index.js",
