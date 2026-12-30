@@ -1,192 +1,205 @@
-[![npm](https://img.shields.io/npm/v/react-secure-storage.svg)](https://www.npmjs.com/package/react-secure-storage) [![downloads](https://img.shields.io/npm/dm/react-secure-storage.svg)](http://npm-stat.com/charts.html?package=react-secure-storage)
+<div align="center">
 
-## The problem statement!
+# react-secure-storage
 
-Most of the people save data into local storage, Is this a safe method to store ? No! Local storage writes the data as a plan string and any one who has the access to the device can read this data and manipulate. 
+**Encrypted localStorage for React and any browser app, with typed values and safe server-side rendering.**
 
-Most of the people thinks that we can encrypt the data and save it on local storage, But in this case, you need to have a secure key to decrypt this data, 
+[![npm version](https://img.shields.io/npm/v/react-secure-storage.svg)](https://www.npmjs.com/package/react-secure-storage)
+[![npm downloads](https://img.shields.io/npm/dm/react-secure-storage.svg)](https://npm-stat.com/charts.html?package=react-secure-storage)
+[![CI](https://github.com/sushinpv/react-secure-storage/actions/workflows/ci.yml/badge.svg)](https://github.com/sushinpv/react-secure-storage/actions/workflows/ci.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
 
-Let's consider this **Scenario**, You have encrypted the user login information and saved on local storage, When the platform reload, You are decrypting the data which is written on local storage and marking the user as logged or logged out, Here your website share a common secure key to encrypt and decrypt,  which means only your website knows how to decrypt, 
+[Install](#install) · [Quick start](#quick-start) · [SSR](#server-side-rendering) · [Configuration](#configuration) · [Security](#security-model) · [Contribute](CONTRIBUTING.md)
 
-In this case, if someone copies the data from local storage and past on a different browser, then load your website, Your website will authenticate the user, Why ? because your website knows how to decrypt the data!
+</div>
 
-This is the problem when you have a single secure key! **Then how do we solve this issue ?**
+react-secure-storage is a drop-in wrapper around `localStorage` that encrypts every value before it is written. The key is derived from the browser and an optional app-specific hash key, so values pasted into another browser don't decrypt with that browser's key.
 
+It keeps your data types: store a string, number, boolean or object and get the same type back, with no `JSON.stringify` or `JSON.parse` calls in your code. It works in Create React App, Vite, Next.js, React Router and plain JavaScript, and it is safe to import during server-side rendering.
 
+> **Obfuscation, not a vault.** Values aren't readable as plain text, but the key can be guessed and any script on your page can read the data. Don't store auth tokens or secrets with it. See the [security model](#security-model).
 
-## Why React Secure Storage ?
+## Features
 
-React secure storage is created to securely write the data to local storage ( **Basically its a wrapper written on top of default localStorage to write the data securely to the localStorage** ), here secure storage library generate a secure key for every browser and encrypt the data using this key, which means only the browser which encrypted the data can decrypt it, 
+- **Encrypted at rest.** AES encryption with a key derived from the browser fingerprint plus your own hash key.
+- **Typed values.** Strings, numbers, booleans and objects come back with the type you stored.
+- **SSR-safe.** No errors on the server, nothing read at import time, and no data shared between server requests.
+- **Framework-agnostic.** No React runtime dependency; the same API works in any browser app.
+- **Configurable.** Storage prefix, hash key and fingerprint inputs are set through environment variables, with built-in support for React, Vite and Next.js prefixes.
+- **Tested in real apps.** Every change runs against Next.js (App Router and Pages Router), Vite and React Router builds in Chromium, Firefox and WebKit.
 
-Additionally react secure storage preserve the data format for every data type, As out of the box it supports the following data types 
+## Install
 
-**String | Object | Number | Boolean**
+```sh
+npm install react-secure-storage
+```
 
-Which means you don't need to explicitly convert every data to string
+```sh
+yarn add react-secure-storage
+```
 
+## Quick start
 
+```tsx
+import { useEffect, useState } from "react";
+import secureLocalStorage from "react-secure-storage";
 
-## How does it work ?
+export default function App() {
+  const [settings, setSettings] = useState<object | null>(null);
 
-React secure storage is written in Singleton design pattern, and when the library initialized it reads all the data from local storage and decrypt all the data which is written using react-secure-storage and keeps on the memory, This ensure faster reading of all the data,
+  useEffect(() => {
+    secureLocalStorage.setItem("settings", { theme: "dark", fontSize: 14 });
+    secureLocalStorage.setItem("visits", 12);
+    secureLocalStorage.setItem("onboarded", true);
 
-The key is generated using browser fingerprint, which is generated using 10+ browser key identifiers and user input secure key,
+    setSettings(secureLocalStorage.getItem("settings") as object); // { theme: "dark", fontSize: 14 }
+  }, []);
 
-The user specific Secure key can be configured using  .env file as
+  return <pre>{JSON.stringify(settings)}</pre>;
+}
+```
 
-    SECURE_LOCAL_STORAGE_HASH_KEY=xxxxxxxxx
+### API
 
+The default export is a single shared instance.
 
-Secure local storage prefix can be configured using .env file as
+| Method | Description |
+| --- | --- |
+| `setItem(key, value)` | Encrypts and stores a string, number, boolean or object. Passing `null` or `undefined` removes the key. |
+| `getItem(key)` | Returns the stored value with its original type, or `null` if missing or unreadable. |
+| `removeItem(key)` | Removes the key. |
+| `clear()` | Removes every value written by react-secure-storage. Other localStorage keys are kept. |
 
-	SECURE_LOCAL_STORAGE_PREFIX=xxxxxxx
+Values are stored as `<prefix><type>.<key>`, for example `@secure.j.settings`. The data is decrypted once, on the first call in the browser, and later reads are served from memory.
 
+## Server-side rendering
 
+localStorage only exists in the browser. On the server (Next.js, React Router, Remix, Astro), every method is a no-op and `getItem` returns `null`.
 
-### Here are the .env prefix lists for the supported languages that are built-in.
+Because the server can't see stored values, **read them after the component mounts**. If you read during render, the server HTML and the first browser render differ, and React reports a hydration mismatch.
 
-| Language | Prefix       |
-|----------|--------------|
-| React    | REACT_APP_   |
-| Vite     | VITE_        |
-| Next.Js  | NEXT_PUBLIC_ |
+```tsx
+"use client"; // Next.js App Router only
+import { useEffect, useState } from "react";
+import secureLocalStorage from "react-secure-storage";
 
-You can always use the environment variables without the prefix as well
+export default function Profile() {
+  const [user, setUser] = useState<{ name: string } | null>(null); // same on server and first client render
 
+  useEffect(() => {
+    setUser(secureLocalStorage.getItem("user") as { name: string } | null); // runs only in the browser
+  }, []);
 
-## How to use
+  return <p>{user ? user.name : "Loading…"}</p>;
+}
+```
 
-To use the library first you need to install using 
+```tsx
+// ❌ The server renders null, the browser renders the stored value: hydration mismatch
+const user = secureLocalStorage.getItem("user");
+```
 
-    yarn add react-secure-storage
+## Configuration
 
-or
+All settings are optional environment variables. Use the prefix your framework exposes to client code; the unprefixed name works too.
 
-    npm install react-secure-storage
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `SECURE_LOCAL_STORAGE_HASH_KEY` | built-in value | App-specific part of the encryption key |
+| `SECURE_LOCAL_STORAGE_PREFIX` | `@secure.` | Prefix for every localStorage key the library writes |
+| `SECURE_LOCAL_STORAGE_DISABLED_KEYS` | none | Browser properties to leave out of the key, separated by `\|` |
 
-You can use the following methods to read and write items to secure local storage
+| Framework | Prefix | Example |
+| --- | --- | --- |
+| Create React App | `REACT_APP_` | `REACT_APP_SECURE_LOCAL_STORAGE_HASH_KEY=xxxx` |
+| Vite | `VITE_` | `VITE_SECURE_LOCAL_STORAGE_HASH_KEY=xxxx` (see [Vite setup](#vite)) |
+| Next.js | `NEXT_PUBLIC_` | `NEXT_PUBLIC_SECURE_LOCAL_STORAGE_HASH_KEY=xxxx` |
+| Cypress | none | Read from `Cypress.env()` when tests run inside Cypress |
 
-|         Function       |Usecase                          | Datatype                         |
-|----------------|-------------------------------|-----------------------------|
-|`setItem(key, value)` |To set values to secure storage            |Supports `'String - Object - Number - Boolean'` as value            |
-|`getItem(key)`        |To get values which is saved on secure local storage           | Return null if the key does not exits           |
-|`removeItem(key)`          | To remove specified key from secure local storage|  |
-|`clear()`          | Removed all data from secure local storage|  |
+Changing the hash key, prefix or disabled keys makes existing stored values unreadable.
 
-## How to use with Vite
+### Vite
 
-In the latest version of Vite, process is not defined by default, It uses `import.meta.env`, 
+Vite exposes `import.meta.env` rather than `process.env`. Define `process.env` in `vite.config.ts` and pass in the variables you use:
 
-To define the process, You need to add the following code inside `vite.config.ts`
+```ts
+import { defineConfig } from "vite";
 
-	import { defineConfig } from 'vite'
-	// ...
-	export default defineConfig({
-	  // ...
-	  define: {
-	    "process.env": {},
-	  },
-	}) 
+export default defineConfig({
+  define: {
+    "process.env": {
+      VITE_SECURE_LOCAL_STORAGE_HASH_KEY: "xxxx",
+      VITE_SECURE_LOCAL_STORAGE_PREFIX: "my-app",
+    },
+  },
+});
+```
 
-Here you can pass all the required `ENV` variables supported by the library inside the process.env object
+Without this, the library still works and uses the default prefix and hash key.
 
-## To disable properties from key generation
+### Fingerprint inputs
 
-If you wish to disable any of the key generation property, You can do it as below
+The browser part of the key is built from these properties:
 
-	SECURE_LOCAL_STORAGE_DISABLED_KEYS=ScreenPrint|Plugins
-or
+`UserAgent` · `ScreenPrint` · `Plugins` · `Fonts` · `LocalStorage` · `SessionStorage` · `TimeZone` · `Language` · `SystemLanguage` · `Cookie` · `Canvas` · `Hostname`
 
-	REACT_APP_SECURE_LOCAL_STORAGE_DISABLED_KEYS=ScreenPrint|Plugins
+If a property changes, for example the user agent after a browser update, stored values read as `null`. You can trade uniqueness for stability by disabling inputs:
 
-Here is the list of all the supported values `UserAgent|ScreenPrint|Plugins|Fonts|LocalStorage|SessionStorage|TimeZone|Language|SystemLanguage|Cookie|Canvas|Hostname`
+```sh
+SECURE_LOCAL_STORAGE_DISABLED_KEYS=UserAgent|Canvas
+```
 
->Here we strongly recommend you to not to disable any of the properties as more properties you have, more unique the browser fingerprint will be!
+## Security model
 
+| Threat | Protected? |
+| --- | --- |
+| Someone glancing at localStorage in DevTools | ✅ Values aren't plain text |
+| Copied values decrypted in another browser | ⚠️ Not reliably. The browser part of the key is a 32-bit hash and the hash key ships in your bundle, so the key can be brute-forced |
+| XSS or malicious browser extensions | ❌ Any script on the page can call the library |
+| Malware or physical access to the device | ❌ |
+| Tampering with stored values | ⚠️ Corrupted values usually read as `null`, but there is no integrity check |
 
+Keep session and auth tokens in `httpOnly`, `Secure` cookies. Version 2 will replace the fingerprint key with a non-extractable Web Crypto key; see the [security policy](SECURITY.md) and [roadmap](docs/react-secure-storage-roadmap.md).
 
-### How to use environment variables for the supported languages.
+## Compatibility
 
-| Language | Key                                            | Usage                                                                            |
-|----------|------------------------------------------------|----------------------------------------------------------------------------------|
-| Default  | SECURE_LOCAL_STORAGE_HASH_KEY                  | Used to specify the user specific hash key                                        |
-| Default  | SECURE_LOCAL_STORAGE_PREFIX                    | Used to change the local storage prefix where the data will be finally saved     |
-| Default  | SECURE_LOCAL_STORAGE_DISABLED_KEYS             | Used to disable individual property from encryption / fingerprint key generation |
-| React    | REACT_APP_SECURE_LOCAL_STORAGE_HASH_KEY        | Used to specify the user specific hash key                                        |
-| React    | REACT_APP_SECURE_LOCAL_STORAGE_PREFIX          | Used to change the local storage prefix where the data will be finally saved     |
-| React    | REACT_APP_SECURE_LOCAL_STORAGE_DISABLED_KEYS   | Used to disable individual property from encryption / fingerprint key generation |
-| Vite     | VITE_SECURE_LOCAL_STORAGE_HASH_KEY             | Used to specify the user specific hash key                                        |
-| Vite     | VITE_SECURE_LOCAL_STORAGE_PREFIX               | Used to change the local storage prefix where the data will be finally saved     |
-| Vite     | VITE_SECURE_LOCAL_STORAGE_DISABLED_KEYS        | Used to disable individual property from encryption / fingerprint key generation |
-| Next.Js  | NEXT_PUBLIC_SECURE_LOCAL_STORAGE_HASH_KEY      | Used to specify the user specific hash key                                        |
-| Next.Js  | NEXT_PUBLIC_SECURE_LOCAL_STORAGE_PREFIX        | Used to change the local storage prefix where the data will be finally saved     |
-| Next.Js  | NEXT_PUBLIC_SECURE_LOCAL_STORAGE_DISABLED_KEYS | Used to disable individual property from encryption / fingerprint key generation |
+| Environment | Status |
+| --- | --- |
+| Next.js App Router and Pages Router | ✅ Tested end-to-end (SSR, hydration, server components) |
+| React Router / Remix framework mode | ✅ Tested end-to-end (SSR, loaders, native Node ESM) |
+| Vite + React | ✅ Tested end-to-end in Chromium, Firefox and WebKit |
+| Create React App | ✅ `REACT_APP_` configuration covered by unit tests |
+| Node.js 22, 24 (server) | ✅ Tested in CI |
+| Data written by 1.3.2 | ✅ Read unchanged; 1.3.2 can read data written by later 1.x versions |
 
-## Sample Code
+## Documentation
 
-    
-    import { useEffect } from  "react";
-    import  secureLocalStorage  from  "react-secure-storage";
-    
-      
-    const App = () => {
-	    useEffect(() => {
-		    secureLocalStorage.setItem("object", {
-			    message:  "This is testing of local storage",
-		    });
-		    secureLocalStorage.setItem("number", 12);
-		    secureLocalStorage.setItem("string", "12");
-		    secureLocalStorage.setItem("boolean", true);
-		    let value = secureLocalStorage.getItem("boolean");
-		}, []);
-    
-	   return (
-		    <div>
-			    This is a sample code
-		    </div>
-		);
-    }
-    
-    export  default  App;
+| Guide | Contents |
+| --- | --- |
+| [Changelog](CHANGELOG.md) | Fixes and changes by release |
+| [Security policy](SECURITY.md) | What is and isn't protected, how to report a vulnerability |
+| [Roadmap](docs/react-secure-storage-roadmap.md) | Known issues, planned work, v2 design |
+| [Contributing](CONTRIBUTING.md) | Local setup, tests, pull request checklist |
+| [Code of conduct](CODE_OF_CONDUCT.md) | Expected behaviour in issues, pull requests and discussions |
 
+## Contributing
 
-## Build Size ! 7.6KB
+Bug reports, documentation improvements and focused pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) or open an [issue](https://github.com/sushinpv/react-secure-storage/issues/new/choose).
 
-## Whats new in 1.3.2?
+```sh
+npm install
+npm run typecheck
+npm test                     # unit, SSR, hydration and 1.3.2 compatibility tests
+node scripts/setup-e2e.mjs   # build the Next.js, Vite and React Router test apps
+npm run test:e2e             # Playwright end-to-end tests
+```
 
-Regular bug fixes and https://github.com/sushinpv/react-secure-storage/issues/39 is resolved
+All checks run in GitHub Actions on every pull request. Please report security issues privately as described in the [security policy](SECURITY.md), and follow the [code of conduct](CODE_OF_CONDUCT.md).
 
-## Whats new | Previous?
+## Project status and license
 
-Added support for Vite and Next.js environment variables 
+react-secure-storage is independently maintained. Version 1.x focuses on correctness and compatibility. Version 2 plans a Web Crypto key stored in IndexedDB, authenticated encryption and an async API; see the [roadmap](docs/react-secure-storage-roadmap.md). Release dates are not promised.
 
-Now you can disable individual fingerprint generation properties, This is discussed in the following enhancement https://github.com/sushinpv/react-secure-storage/issues/14
-
-Secure token returning null when the browser resizes problem was fixed. This was previously included as a security feature, but in the most recent update, it was removed. This was covered in the ensuing issue: https://github.com/sushinpv/react-secure-storage/issues/9
-
-Now that we have included the browser hostname while establishing the secure key, it is more unique. This will guarantee that each website's key is distinct.
-
-Added support for updating Local Storage prefix, Now this can be updated using .env
-
-Resolved https://github.com/sushinpv/react-secure-storage/issues/2
-
-Added support for `Cypress`
-
-Added proper type definition for the entire package
-
-Added support for older es versions and nextjs
-
-Releasing the first version of react secure local storage, which supports `setItem`, `getItem`, `removeItem` and `clear` functions 
-
-## How do I test this library on my local system & How do I contribute ?
-
-For local testing the library make sure you are installing the `react-scripts` by using `npm i react-scripts` or `yarn add react-scripts`. 
-The react-scripts is removed due to vulnerability issue which is highlighted in here : https://github.com/sushinpv/react-secure-storage/issues/3
-
-To contribute on the library, make sure you are creating a development branch for your fix as `dev/{feature/fix}` and create a PR to master branch.
-
-Before creating the PR, Please make sure to remove the `react-scripts` from the `package.json`. and you are creating a production build for the library by running `yarn build:lib`
-
-## Star History
+Licensed under the [MIT License](LICENSE). Built with [crypto-js](https://github.com/brix/crypto-js) and [murmurhash-js](https://github.com/garycourt/murmurhash-js); the fingerprint is adapted from [ClientJS](https://github.com/jackspirou/clientjs).
 
 [![Star History Chart](https://api.star-history.com/svg?repos=sushinpv/react-secure-storage&type=Date)](https://star-history.com/#sushinpv/react-secure-storage&Date)
