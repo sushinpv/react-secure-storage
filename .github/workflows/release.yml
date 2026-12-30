@@ -1,6 +1,7 @@
 name: Release
 
 # Publishes to npm when a version tag (e.g. v1.3.3) is pushed. The tag must match package.json.
+# Prerelease versions (e.g. v2.0.0-beta.1) go to the npm `beta` dist-tag, so `latest` is not affected.
 # Uses npm trusted publishing (OIDC), so no npm token is needed. On npmjs.com, the package's trusted
 # publisher must name this repository and this file (release.yml), with `npm publish` allowed.
 on:
@@ -32,4 +33,10 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           [ "v$VERSION" = "$GITHUB_REF_NAME" ] || { echo "::error::tag $GITHUB_REF_NAME does not match package.json $VERSION"; exit 1; }
       - name: Publish
-        run: npm publish --provenance --access public
+        run: |
+          case "$(node -p "require('./package.json').version")" in
+            *-*) DIST_TAG=beta ;;
+            *) DIST_TAG=latest ;;
+          esac
+          echo "Publishing to dist-tag $DIST_TAG"
+          npm publish --provenance --access public --tag "$DIST_TAG"
