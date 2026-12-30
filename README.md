@@ -66,7 +66,7 @@ yarn add react-secure-storage
 - **Browsers** with ES module support (roughly Chrome 61+, Edge 16+, Firefox 60+, Safari 10.1+).
 - **HTTPS or localhost** for Web Crypto. On plain `http`, the library [falls back](#security-model) to the weaker v1 key, or refuses in strict mode.
 - **React 18+** for the hook only. The async and sync entries have no React dependency.
-- **Node.js 20+** for server-side rendering (tested on 20, 22 and 24).
+- **Node.js 22+** for server-side rendering (tested on 22 and 24).
 
 ## Quick start
 
@@ -292,7 +292,7 @@ See the [changelog](CHANGELOG.md) for the full list.
 | Vite + React | ✅ Tested end-to-end in Chromium, Firefox and WebKit, plus fallback on plain http |
 | Browsers | ES module support required (roughly Chrome 61+, Edge 16+, Firefox 60+, Safari 10.1+) |
 | Create React App | ✅ `REACT_APP_` configuration covered by unit tests |
-| Node.js 20, 22, 24 (server) | ✅ Tested in CI |
+| Node.js 22, 24 (server) | ✅ Tested in CI |
 | Cross-tab sync | ✅ Tested end-to-end with two open tabs |
 | React | Hook requires React 18+; the async and sync entries have no React dependency |
 

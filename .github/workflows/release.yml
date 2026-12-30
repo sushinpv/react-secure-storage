@@ -1,7 +1,8 @@
 name: Release
 
 # Publishes to npm when a version tag (e.g. v1.3.3) is pushed. The tag must match package.json.
-# Requires the repository secret NPM_TOKEN (an npm automation token).
+# Uses npm trusted publishing (OIDC), so no npm token is needed. On npmjs.com, the package's trusted
+# publisher must name this repository and this file (release.yml), with `npm publish` allowed.
 on:
   push:
     tags: ["v*"]
@@ -18,13 +19,12 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write # npm provenance
+      id-token: write # npm trusted publishing and provenance
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
-          cache: npm
+          node-version: 24 # trusted publishing needs npm 11.5.1 or newer
           registry-url: https://registry.npmjs.org
       - run: npm ci
       - name: Check tag matches package.json version
@@ -33,5 +33,3 @@ jobs:
           [ "v$VERSION" = "$GITHUB_REF_NAME" ] || { echo "::error::tag $GITHUB_REF_NAME does not match package.json $VERSION"; exit 1; }
       - name: Publish
         run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
