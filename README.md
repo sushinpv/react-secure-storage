@@ -9,7 +9,7 @@
 [![CI](https://github.com/sushinpv/react-secure-storage/actions/workflows/ci.yml/badge.svg)](https://github.com/sushinpv/react-secure-storage/actions/workflows/ci.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
 
-[Install](#install) · [Quick start](#quick-start) · [Async or sync](#async-or-sync) · [React hook](#react-hook) · [TypeScript](#typescript) · [SSR](#server-side-rendering) · [Configuration](#configuration) · [Security](#security-model) · [Upgrading from v1](#upgrading-from-v1)
+[Why use it](#why-use-react-secure-storage) · [Install](#install) · [Quick start](#quick-start) · [Async or sync](#async-or-sync) · [React hook](#react-hook) · [TypeScript](#typescript) · [SSR](#server-side-rendering) · [Configuration](#configuration) · [Security](#security-model) · [Upgrading from v1](#upgrading-from-v1)
 
 </div>
 
@@ -18,6 +18,27 @@ react-secure-storage encrypts every value before writing it to `localStorage`. V
 It keeps your data types: store a string, number, boolean or object and get the same type back. It works in Next.js, React Router, Vite, Create React App and plain JavaScript, and it is safe to import during server-side rendering.
 
 > **Protects stored data, not your page.** Any script running on your page (XSS, malicious extensions) can still read values through the library. Keep auth tokens in `httpOnly` cookies. See the [security model](#security-model).
+
+> **Still using version 1?** This page covers version 2. See the [1.4.0 documentation](https://github.com/sushinpv/react-secure-storage/blob/release/1.4/README.md), or [upgrade from v1](#upgrading-from-v1).
+
+## Why use react-secure-storage?
+
+Plain `localStorage` keeps everything as readable text. Anyone who opens DevTools can read it, copy it to another browser or edit it, and your app can't tell. It also only stores strings, and it throws when used during server-side rendering.
+
+| | Plain `localStorage` | react-secure-storage |
+| --- | --- | --- |
+| Stored values | Readable text | Encrypted with AES-GCM\* |
+| Values copied to another browser | Work as they are | Can't be decrypted\* |
+| Edited values | Accepted silently | Detected; read as `null`\* |
+| Data types | Strings only | Strings, numbers, booleans and objects |
+| Server-side rendering | Needs your own guards | Safe to import and call |
+| React state and open tabs | Wire it up yourself | Kept in sync by the hook |
+
+\* With Web Crypto (HTTPS or localhost). The plain-http fallback is weaker; see the [security model](#security-model).
+
+**Good uses:** preferences, form drafts, cached API responses and app state that you don't want sitting in localStorage as readable text.
+
+**Not for:** session tokens, passwords, API secrets, or values your server has to trust, such as prices or permissions. Users control their own browser, so always check those on the server.
 
 ## Features
 
@@ -236,6 +257,8 @@ While at least one error listener is registered, failed writes are reported to i
 
 ## Security model
 
+> **Protects stored data, not your page.** Any script running on your page (XSS, malicious extensions) can still read values through the library. Keep auth tokens in `httpOnly` cookies.
+
 | Threat | v2 (Web Crypto) | Fallback mode (plain http) |
 | --- | --- | --- |
 | Someone reading localStorage in DevTools | ✅ Values are encrypted | ✅ Values are encrypted |
@@ -248,7 +271,7 @@ Serve your site over HTTPS so Web Crypto is available. Set `fallback: false` if 
 
 ## Upgrading from v1
 
-Version 2 is a major release with a new storage format and an async API.
+Version 2 is a major release with a new storage format and an async API. Not ready to upgrade? Version 1 is documented in the [1.4.0 README](https://github.com/sushinpv/react-secure-storage/blob/release/1.4/README.md).
 
 1. **`getItem` now returns a Promise.** Add `await`. In plain JavaScript, unchanged code like `if (secureLocalStorage.getItem("loggedIn"))` is **always true**, because a Promise is an object. TypeScript only catches this where the result is typed as a primitive, because stored values can be objects.
 2. **Want synchronous calls?** Change the import to `react-secure-storage/sync` and `await ready()` once at startup.
