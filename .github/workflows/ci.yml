@@ -19,8 +19,8 @@ jobs:
     name: Typecheck
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -35,8 +35,8 @@ jobs:
       matrix:
         node: [22, 24]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
           cache: npm
@@ -45,7 +45,7 @@ jobs:
         run: npm run test:coverage
       - name: Upload coverage report
         if: matrix.node == 22
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage
           path: coverage/
@@ -54,8 +54,8 @@ jobs:
     name: Build and pack
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -67,7 +67,7 @@ jobs:
       - name: Verify package contents
         run: |
           tar -tzf .pack/*.tgz | sort | tee contents.txt
-          for f in package/dist/index.js package/dist/types.d.ts package/package.json package/LICENSE; do
+          for f in package/dist/index.js package/dist/types.d.ts package/dist/react.js package/dist/react.d.ts package/react/package.json package/package.json package/LICENSE; do
             grep -qx "$f" contents.txt || { echo "::error::missing $f in package"; exit 1; }
           done
           if grep -E '\.env|^package/src/' contents.txt; then echo "::error::unexpected files in package"; exit 1; fi
@@ -85,8 +85,8 @@ jobs:
     env:
       E2E_FIXTURES: ${{ matrix.fixture }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -102,7 +102,7 @@ jobs:
         run: npx playwright test
       - name: Upload Playwright report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report-${{ matrix.fixture }}
           path: |
