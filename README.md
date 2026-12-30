@@ -213,7 +213,7 @@ Keep session and auth tokens in `httpOnly`, `Secure` cookies. Version 2 will rep
 | React Router / Remix framework mode | ✅ Tested end-to-end (SSR, loaders, native Node ESM) |
 | Vite + React | ✅ Tested end-to-end in Chromium, Firefox and WebKit |
 | Create React App | ✅ `REACT_APP_` configuration covered by unit tests |
-| Node.js 20, 22, 24 (server) | ✅ Tested in CI |
+| Node.js 22, 24 (server) | ✅ Tested in CI |
 | Cross-tab sync | ✅ Tested end-to-end with two open tabs |
 | React | Hook requires React 18+; core API has no React dependency |
 | Data written by 1.3.2 | ✅ Read unchanged; 1.3.2 can read data written by later 1.x versions |
