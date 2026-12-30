@@ -7,7 +7,7 @@
   "types": "dist/types.d.ts",
   "repository": {
     "type": "git",
-    "url": "git@github.com:sushinpv/react-secure-storage.git"
+    "url": "git+https://github.com/sushinpv/react-secure-storage.git"
   },
   "license": "MIT",
   "keywords": [

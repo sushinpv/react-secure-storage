@@ -102,7 +102,7 @@ Features (TTL, namespaces, hooks, cross-tab sync) come after these, and only whe
   - `size` — bundle-size check against baseline budget
 - [x] Cache npm and Playwright browsers; upload Playwright traces on failure.
 - [ ] Branch protection on `master`: all jobs required. **Manual step in GitHub settings.**
-- [ ] Add `NPM_TOKEN` repository secret for `release.yml`. **Manual step.**
+- [ ] Set up npm trusted publishing for `release.yml` on npmjs.com. **Manual step.**
 - [x] Stop committing `dist/`; build it in CI and on publish.
 - [x] `.github/workflows/release.yml`: on tag, run full CI then `npm publish --provenance`.
 - [x] Dependabot for npm and GitHub Actions.
