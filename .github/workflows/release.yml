@@ -22,7 +22,7 @@ jobs:
       id-token: write # npm trusted publishing and provenance
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24 # trusted publishing needs npm 11.5.1 or newer
           registry-url: https://registry.npmjs.org
