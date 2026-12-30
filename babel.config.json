@@ -4,11 +4,15 @@
     [
       "@babel/preset-env",
       {
+        "modules": "commonjs",
         "targets": {
-          "esmodules": true
+          "chrome": "61",
+          "edge": "16",
+          "firefox": "60",
+          "safari": "10.1"
         },
         "exclude": [
-          "proposal-dynamic-import"
+          "transform-dynamic-import"
         ]
       }
     ]
