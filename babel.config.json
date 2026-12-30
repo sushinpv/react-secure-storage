@@ -4,8 +4,16 @@
     [
       "@babel/preset-env",
       {
-        "useBuiltIns": "entry",
-        "targets": "> 0.25%, not dead"
+        "modules": "commonjs",
+        "targets": {
+          "chrome": "61",
+          "edge": "16",
+          "firefox": "60",
+          "safari": "10.1"
+        },
+        "exclude": [
+          "transform-dynamic-import"
+        ]
       }
     ]
   ]
