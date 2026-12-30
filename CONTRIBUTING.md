@@ -12,7 +12,7 @@ Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT
 
 ## Local setup
 
-Requires Node.js 20 or newer.
+Requires Node.js 22 (22.22.2 or newer) or 24 (24.15.0 or newer).
 
 ```sh
 git clone https://github.com/sushinpv/react-secure-storage.git
